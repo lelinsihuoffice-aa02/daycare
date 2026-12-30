@@ -244,6 +244,27 @@
   .final-table tr.zr-resp td{background:#fbeee4;}
   footer.bar .item .dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px;vertical-align:middle;}
 
+  /* 個案基本資料：縮成兩行 */
+  .basic-card{padding:14px 20px 16px;}
+  .basic-card h2{margin-bottom:8px;}
+  .basic-card .field-row, .basic-card .prorate-box{gap:10px 22px;}
+  .basic-card .field{min-width:0;}
+  .basic-card .prorate-box{margin-top:12px;padding-top:10px;}
+  .basic-card .toggle-group{align-self:flex-start;}
+  .basic-card .toggle-group button{padding:6px 16px;}
+  .basic-results{display:flex;flex-wrap:wrap;gap:8px;}
+  .basic-results .prorate-result{margin-top:10px;padding:7px 14px;font-size:13.5px;}
+  .basic-results .prorate-result:empty{display:none !important;}
+  @media (max-width:600px){
+    .basic-card{padding:12px 14px 14px;}
+    .basic-card .field-row, .basic-card .prorate-box{display:grid;grid-template-columns:1fr 1fr;gap:10px 12px;align-items:end;}
+    .basic-card .field-row{grid-template-columns:2fr 3fr;}
+    .basic-card .field-row .field:nth-child(3){grid-column:1 / -1;}
+    .basic-card .toggle-group{align-self:stretch;}
+    .basic-card .toggle-group button{padding:8px 6px;min-height:40px;}
+    .basic-results .prorate-result{width:100%;}
+  }
+
   /* 一鍵清除 */
   .clear-bar{float:right;display:flex;gap:8px;margin:0 0 14px 14px;} /* 標題那排的最右邊 */
   .clear-bar + *{clear:both;}
@@ -297,7 +318,7 @@
     header.top h1{font-size:20px;}
     header.top p{font-size:13.5px;}
 
-    .basic-card{padding:14px 14px;border-radius:18px;margin-top:12px;}
+    .basic-card{border-radius:18px;margin-top:12px;}
     .field-row{flex-direction:column;align-items:stretch;gap:14px;}
     .field{min-width:0;width:100%;}
     /* 輸入框字級固定 16px，避免 iOS 點擊輸入框時自動放大整頁 */
@@ -416,25 +437,21 @@
 
     <div class="prorate-box">
       <div class="field">
-        <label>本月是否為初評／出院備案（依比例分算當月額度）</label>
+        <label>初評／出院備案（按比例分算）</label>
         <div class="toggle-group" id="prorateToggle">
-          <button data-v="0" class="active" onclick="setProrate(0)">否，全月額度</button>
-          <button data-v="1" onclick="setProrate(1)">是，需按比例分算</button>
+          <button data-v="0" class="active" onclick="setProrate(0)">否</button>
+          <button data-v="1" onclick="setProrate(1)">是</button>
         </div>
       </div>
       <div class="field" id="prorateDateField" style="display:none;">
         <label for="prorateDate">照會 / 出院日期</label>
         <input type="date" id="prorateDate" onchange="onBasicChange()">
       </div>
-      <div class="prorate-result" id="prorateResult" style="display:none;"></div>
-    </div>
-
-    <div class="prorate-box">
       <div class="field">
-        <label>日照／家托：本月是否重新評估（等級異動）</label>
+        <label>日照／家托重新評估（等級異動）</label>
         <div class="toggle-group" id="reassessToggle">
           <button data-v="0" class="active" onclick="setReassess(0)">否</button>
-          <button data-v="1" onclick="setReassess(1)">是，等級有調整</button>
+          <button data-v="1" onclick="setReassess(1)">是</button>
         </div>
       </div>
       <div class="field" id="newLevelField" style="display:none;">
@@ -451,9 +468,12 @@
         </select>
       </div>
       <div class="field" id="reassessDateField" style="display:none;">
-        <label for="reassessDate">評估日期（當日起用新碼別）</label>
+        <label for="reassessDate">評估日期（當日起新碼）</label>
         <input type="date" id="reassessDate" onchange="onReassessChange()">
       </div>
+    </div>
+    <div class="basic-results">
+      <div class="prorate-result" id="prorateResult" style="display:none;"></div>
       <div class="prorate-result" id="reassessResult" style="display:none;"></div>
     </div>
   </div>
