@@ -506,7 +506,9 @@
 
 <footer class="bar">
   <div class="inner">
-    <div class="item"><span><i class="dot" style="background:#9fb89a"></i>A 日照／家托應自付</span><b id="footCare">0</b></div>
+    <div class="item"><span><i class="dot" style="background:#9fb89a"></i>A 補助自付額</span><b id="footCareSelfpay">0</b></div>
+    <div class="item"><span><i class="dot" style="background:#9fb89a"></i>A 自費</span><b id="footCareSelfFund">0</b></div>
+    <div class="item"><span><i class="dot" style="background:#9fb89a"></i>A 日照／家托應自付合計</span><b id="footCare">0</b></div>
     <div class="item"><span><i class="dot" style="background:#9fb89a"></i>A 剩餘補助額度</span><b id="footCareRemain">0</b></div>
     <div class="item"><span><i class="dot" style="background:#e3a77c"></i>B 日喘應自付</span><b id="footDResp">0</b></div>
     <div class="item"><span><i class="dot" style="background:#e3a77c"></i>B 日喘剩餘額度（年度）</span><b id="footDRespRemain">0</b></div>
@@ -758,6 +760,8 @@ function renderCare(){
   `;
 
   state._care = {quota, totalSubsidy, totalSelfpay, totalSelfFund, over, totalOwed, remain};
+  document.getElementById('footCareSelfpay').textContent = fmt(totalSelfpay);
+  document.getElementById('footCareSelfFund').textContent = fmt(totalSelfFund);
   document.getElementById('footCare').textContent = fmt(totalOwed);
   document.getElementById('footCareRemain').textContent = fmt(remain);
   renderSummary();
