@@ -423,7 +423,7 @@
 
     <div class="prorate-box">
       <div class="field">
-        <label>本月是否重新評估（等級異動）</label>
+        <label>日照／家托：本月是否重新評估（等級異動）</label>
         <div class="toggle-group" id="reassessToggle">
           <button data-v="0" class="active" onclick="setReassess(0)">否</button>
           <button data-v="1" onclick="setReassess(1)">是，等級有調整</button>
@@ -593,20 +593,32 @@ function quotaLevel(){
   if(!levelChanged()) return state.level;
   return state.newLevel>state.level ? state.newLevel : state.level; // 調升用新額度，調降用舊額度
 }
+// 計算某月 from～to 日之間，週一至五、週一至六各有幾天（未扣除國定假日）
+function weekdayText(y, m, from, to){
+  let five=0, six=0;
+  for(let i=from; i<=to; i++){
+    const w = new Date(y, m-1, i).getDay();
+    if(w>=1 && w<=5) five++;
+    if(w>=1) six++;
+  }
+  return `（一到五 ${five} 天／一到六 ${six} 天）`;
+}
 // 回傳本月要顯示的碼別區段
 function levelPeriods(){
   if(!levelChanged()) return [{level:state.level, label:'', tag:''}];
-  let before='評估日前', after='評估當日起', hasBefore=true;
+  let before='評估日前', after='評估當日起', hasBefore=true, beforeDays='', afterDays='';
   if(state.reassessDate){
     const [y,m,d] = state.reassessDate.split('-').map(Number);
     const last = new Date(y, m, 0).getDate();
     hasBefore = d>1;
-    before = `${m}/1～${m}/${d-1}（評估日前，共 ${d-1} 天）`;
-    after = `${m}/${d}～${m}/${last}（評估當日起，共 ${last-d+1} 天）`;
+    beforeDays = weekdayText(y, m, 1, d-1);
+    afterDays = weekdayText(y, m, d, last);
+    before = `${m}/1～${m}/${d-1}`;
+    after = `${m}/${d}～${m}/${last}`;
   }
   const list = [];
-  if(hasBefore) list.push({level:state.level, label:`${before}・原第${state.level}級碼別`, tag:'評估前'});
-  list.push({level:state.newLevel, label:`${after}・新第${state.newLevel}級碼別`, tag:'評估後'});
+  if(hasBefore) list.push({level:state.level, label:`${before}・原第${state.level}級碼別${beforeDays}`, tag:'評估前'});
+  list.push({level:state.newLevel, label:`${after}・新第${state.newLevel}級碼別${afterDays}`, tag:'評估後'});
   return list;
 }
 function renderReassessResult(){
@@ -753,7 +765,7 @@ function renderCare(){
 
 /* ============================ 日喘（日間照顧中心喘息） ============================ */
 const DRESP_PRICE = 1250;
-function drespQuota(){ return quotaLevel()>=7 ? 48510 : 32340; }
+function drespQuota(){ return state.level>=7 ? 48510 : 32340; }
 function renderDResp(){
   const rate = state.identity==='g'?0.16:(state.identity==='m'?0.05:0);
   const maxUnits = Math.floor(drespQuota()/DRESP_PRICE);
@@ -781,7 +793,7 @@ function calcDResp(){
   document.getElementById('drespSub').textContent = fmt(used);
   document.getElementById('drespSelfFund').textContent = fmt(selfFund);
   document.getElementById('dresp-summary').innerHTML = `
-    <div class="card"><div class="k">喘息年度額度上限${levelChanged()?`（以第${quotaLevel()}級計）`:''}</div><div class="v">${fmt(quota)}</div></div>
+    <div class="card"><div class="k">喘息年度額度上限</div><div class="v">${fmt(quota)}</div></div>
     <div class="card"><div class="k">已用補助金額</div><div class="v">${fmt(used)}</div></div>
     <div class="card remain"><div class="k">剩餘喘息額度</div><div class="v">${fmt(remain)}</div></div>
     <div class="card"><div class="k">正常自付額（已用 × ${(rate*100).toFixed(0)}%）</div><div class="v">${fmt(selfpay)}</div></div>
