@@ -244,6 +244,10 @@
   .final-table tr.zr-resp td{background:#fbeee4;}
   footer.bar .item .dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px;vertical-align:middle;}
 
+  /* 重新評估：評估前／評估當日起 分段列 */
+  tr.period-row td{background:var(--gold-soft);color:#7a5520;font-weight:700;font-size:13.5px;}
+  .prorate-result.warn{background:var(--red-soft);color:var(--red);}
+
   /* 字體大小調整懸浮按鈕 */
   .font-ctrl{
     position:fixed;top:14px;right:14px;z-index:60;
@@ -321,6 +325,9 @@
     .panel td.code{font-weight:700;}
     .panel td input.qty{width:104px;margin-left:auto;}
     .panel tr.disabled{border-color:var(--line);}
+    .panel tbody tr.period-row{background:var(--gold-soft);padding:6px 12px;}
+    .panel tr.period-row td{display:block;text-align:left;border:none;padding:4px 0;margin:0;background:transparent;color:#7a5520;font-size:15px;}
+    .panel tr.period-row td::before{content:none;}
 
     input.qty{width:70px;padding:9px 6px;font-size:16px;min-height:38px;}
 
@@ -371,7 +378,7 @@
     <h2>一、個案基本資料</h2>
     <div class="field-row">
       <div class="field">
-        <label for="level">長照需求等級</label>
+        <label for="level" id="levelLabel">長照需求等級</label>
         <select id="level" onchange="onBasicChange()">
           <option value="2">第2級</option>
           <option value="3">第3級</option>
@@ -412,6 +419,34 @@
         <input type="date" id="prorateDate" onchange="onBasicChange()">
       </div>
       <div class="prorate-result" id="prorateResult" style="display:none;"></div>
+    </div>
+
+    <div class="prorate-box">
+      <div class="field">
+        <label>本月是否重新評估（等級異動）</label>
+        <div class="toggle-group" id="reassessToggle">
+          <button data-v="0" class="active" onclick="setReassess(0)">否</button>
+          <button data-v="1" onclick="setReassess(1)">是，等級有調整</button>
+        </div>
+      </div>
+      <div class="field" id="newLevelField" style="display:none;">
+        <label for="newLevel">重新評估後等級</label>
+        <select id="newLevel" onchange="onReassessChange()">
+          <option value="">請選擇</option>
+          <option value="2">第2級</option>
+          <option value="3">第3級</option>
+          <option value="4">第4級</option>
+          <option value="5">第5級</option>
+          <option value="6">第6級</option>
+          <option value="7">第7級</option>
+          <option value="8">第8級</option>
+        </select>
+      </div>
+      <div class="field" id="reassessDateField" style="display:none;">
+        <label for="reassessDate">評估日期（當日起用新碼別）</label>
+        <input type="date" id="reassessDate" onchange="onReassessChange()">
+      </div>
+      <div class="prorate-result" id="reassessResult" style="display:none;"></div>
     </div>
   </div>
 
@@ -510,7 +545,7 @@ const BD03 = ["BD03","社區式服務交通接送",115,18,5];
 /* ============================ 狀態 ============================ */
 let state = {
   level:2, identity:'g', foreign:0, prorate:0, prorateDate:'',
-  
+  reassess:0, newLevel:0, reassessDate:'',
 };
 
 function fmt(n){ return Math.floor(n).toLocaleString('en-US'); } // 全部金額無條件捨去
@@ -535,6 +570,59 @@ function onBasicChange(){
   state.identity = document.getElementById('identity').value;
   state.prorateDate = document.getElementById('prorateDate').value;
   renderAll();
+}
+
+/* ============================ 重新評估（等級異動） ============================
+   碼別：評估日前用原等級，評估當日起用新等級。
+   額度：調升→新等級額度；調降→仍用原等級額度。 */
+function setReassess(v){
+  state.reassess=v;
+  document.querySelectorAll('#reassessToggle button').forEach(b=>b.classList.toggle('active', +b.dataset.v===v));
+  ['newLevelField','reassessDateField'].forEach(id=>document.getElementById(id).style.display = v? 'flex':'none');
+  document.getElementById('reassessResult').style.display = v? 'block':'none';
+  document.getElementById('levelLabel').textContent = v? '原長照需求等級（評估前）':'長照需求等級';
+  onReassessChange();
+}
+function onReassessChange(){
+  state.newLevel = +document.getElementById('newLevel').value || 0;
+  state.reassessDate = document.getElementById('reassessDate').value;
+  renderAll(true); // 只調整重新評估欄位時，保留已填的次數
+}
+function levelChanged(){ return !!(state.reassess && state.newLevel && state.newLevel!==state.level); }
+function quotaLevel(){
+  if(!levelChanged()) return state.level;
+  return state.newLevel>state.level ? state.newLevel : state.level; // 調升用新額度，調降用舊額度
+}
+// 回傳本月要顯示的碼別區段
+function levelPeriods(){
+  if(!levelChanged()) return [{level:state.level, label:'', tag:''}];
+  let before='評估日前', after='評估當日起', hasBefore=true;
+  if(state.reassessDate){
+    const [y,m,d] = state.reassessDate.split('-').map(Number);
+    const last = new Date(y, m, 0).getDate();
+    hasBefore = d>1;
+    before = `${m}/1～${m}/${d-1}（評估日前，共 ${d-1} 天）`;
+    after = `${m}/${d}～${m}/${last}（評估當日起，共 ${last-d+1} 天）`;
+  }
+  const list = [];
+  if(hasBefore) list.push({level:state.level, label:`${before}・原第${state.level}級碼別`, tag:'評估前'});
+  list.push({level:state.newLevel, label:`${after}・新第${state.newLevel}級碼別`, tag:'評估後'});
+  return list;
+}
+function renderReassessResult(){
+  const el = document.getElementById('reassessResult');
+  let text='', warn=false;
+  if(!state.newLevel) text='請選擇重新評估後等級。';
+  else if(state.newLevel===state.level) text='等級未變動，碼別與額度皆維持不變。';
+  else{
+    const up = state.newLevel>state.level;
+    text = `第${state.level}級 → 第${state.newLevel}級（${up?'調升':'調降'}）：評估當日起用第${state.newLevel}級碼別；額度以${up?'新':'原'}等級第${quotaLevel()}級 ${fmt(LEVEL_QUOTA[quotaLevel()])} 元計算。`;
+    if(!state.reassessDate) text += '請填評估日期。';
+    else if(state.prorate && state.prorateDate && state.prorateDate.slice(0,7)!==state.reassessDate.slice(0,7)){
+      warn=true; text += '注意：評估日期與照會／出院日期不在同一個月，請確認。';
+    }
+  }
+  el.textContent=text; el.classList.toggle('warn',warn);
 }
 
 function prorateFactor(){
@@ -582,33 +670,33 @@ function renderCareTable(tblId, items, unitLabel){
   });
 }
 
-function renderCareStaticTables(){
-  // 日照 BB row(s)
-  const bb = BB_BY_LEVEL[state.level];
-  const bbBody = document.querySelector('#tbl-bb tbody'); bbBody.innerHTML='';
-  const [typeName, fCode,fPrice,fG,fM, hCode,hPrice,hG,hM] = bb;
-  [[fCode,`${typeName}-全日`,fPrice,fG,fM],[hCode,`${typeName}-半日`,hPrice,hG,hM]].forEach(row=>{
-    const [code,name,price,g,m]=row;
-    const sp = selfpayOf(state.identity,g,m);
-    const tr=document.createElement('tr');
-    tr.innerHTML = `<td class="code">${code}</td><td>${name}</td><td class="num">${fmt(price)}</td><td class="num">${fmt(sp)}</td>
-      <td class="num">${buildQtyCell('tbl-bb|'+code)}</td><td class="num">${buildSelfCell('tbl-bb|'+code)}</td><td class="num" data-sub="tbl-bb|${code}">0</td><td class="num" data-selffund>0</td>`;
-    bbBody.appendChild(tr);
+// 依等級對應型別的表格；有重新評估時分「評估前／評估當日起」兩段
+function renderLevelTable(tblId, byLevel){
+  const body = document.querySelector('#'+tblId+' tbody'); body.innerHTML='';
+  levelPeriods().forEach(p=>{
+    if(p.label){
+      const h=document.createElement('tr'); h.className='period-row';
+      h.innerHTML=`<td colspan="8">${p.label}</td>`;
+      body.appendChild(h);
+    }
+    const [typeName, fCode,fPrice,fG,fM, hCode,hPrice,hG,hM] = byLevel[p.level];
+    [[fCode,`${typeName}-全日`,fPrice,fG,fM],[hCode,`${typeName}-半日`,hPrice,hG,hM]].forEach(row=>{
+      const [code,name,price,g,m]=row;
+      const sp = selfpayOf(state.identity,g,m);
+      const tr=document.createElement('tr');
+      tr.dataset.tag = p.tag;
+      tr.innerHTML = `<td class="code">${code}</td><td>${name}</td><td class="num">${fmt(price)}</td><td class="num">${fmt(sp)}</td>
+      <td class="num">${buildQtyCell(tblId+'|'+code)}</td><td class="num">${buildSelfCell(tblId+'|'+code)}</td><td class="num" data-sub="${tblId}|${code}">0</td><td class="num" data-selffund>0</td>`;
+      body.appendChild(tr);
+    });
   });
+}
+
+function renderCareStaticTables(){
+  renderLevelTable('tbl-bb', BB_BY_LEVEL);   // 日照 BB
   renderCareTable('tbl-bd-day', [BD01, BD03]);
 
-  // 家托 BC row(s)
-  const bc = BC_BY_LEVEL[state.level];
-  const bcBody = document.querySelector('#tbl-bc tbody'); bcBody.innerHTML='';
-  const [ftypeName, fcCode,fcPrice,fcG,fcM, hcCode,hcPrice,hcG,hcM] = bc;
-  [[fcCode,`${ftypeName}-全日`,fcPrice,fcG,fcM],[hcCode,`${ftypeName}-半日`,hcPrice,hcG,hcM]].forEach(row=>{
-    const [code,name,price,g,m]=row;
-    const sp = selfpayOf(state.identity,g,m);
-    const tr=document.createElement('tr');
-    tr.innerHTML = `<td class="code">${code}</td><td>${name}</td><td class="num">${fmt(price)}</td><td class="num">${fmt(sp)}</td>
-      <td class="num">${buildQtyCell('tbl-bc|'+code)}</td><td class="num">${buildSelfCell('tbl-bc|'+code)}</td><td class="num" data-sub="tbl-bc|${code}">0</td><td class="num" data-selffund>0</td>`;
-    bcBody.appendChild(tr);
-  });
+  renderLevelTable('tbl-bc', BC_BY_LEVEL);   // 家托 BC
   renderCareTable('tbl-bd-fam', [BD01, BD02]);
 }
 
@@ -639,7 +727,7 @@ function renderCare(){
   const {factor, text} = prorateFactor();
   document.getElementById('prorateResult').textContent = text;
 
-  let quota = LEVEL_QUOTA[state.level];
+  let quota = LEVEL_QUOTA[quotaLevel()];
   if(state.foreign===1) quota = Math.floor(quota*0.3);
   quota = Math.floor(quota*factor);
 
@@ -649,7 +737,7 @@ function renderCare(){
 
   const box = document.getElementById('care-summary');
   box.innerHTML = `
-    <div class="card"><div class="k">本額度上限（已依身分/外看/分算調整）</div><div class="v">${fmt(quota)}</div></div>
+    <div class="card"><div class="k">本額度上限（${levelChanged()?`以第${quotaLevel()}級計，`:''}已依身分/外看/分算調整）</div><div class="v">${fmt(quota)}</div></div>
     <div class="card"><div class="k">已用補助金額</div><div class="v">${fmt(totalSubsidy)}</div></div>
     <div class="card remain"><div class="k">剩餘補助額度</div><div class="v">${fmt(remain)}</div></div>
     <div class="card"><div class="k">正常自付額（自付額 × 核定次數）</div><div class="v">${fmt(totalSelfpay)}</div></div>
@@ -665,7 +753,7 @@ function renderCare(){
 
 /* ============================ 日喘（日間照顧中心喘息） ============================ */
 const DRESP_PRICE = 1250;
-function drespQuota(){ return state.level>=7 ? 48510 : 32340; }
+function drespQuota(){ return quotaLevel()>=7 ? 48510 : 32340; }
 function renderDResp(){
   const rate = state.identity==='g'?0.16:(state.identity==='m'?0.05:0);
   const maxUnits = Math.floor(drespQuota()/DRESP_PRICE);
@@ -693,7 +781,7 @@ function calcDResp(){
   document.getElementById('drespSub').textContent = fmt(used);
   document.getElementById('drespSelfFund').textContent = fmt(selfFund);
   document.getElementById('dresp-summary').innerHTML = `
-    <div class="card"><div class="k">喘息年度額度上限</div><div class="v">${fmt(quota)}</div></div>
+    <div class="card"><div class="k">喘息年度額度上限${levelChanged()?`（以第${quotaLevel()}級計）`:''}</div><div class="v">${fmt(quota)}</div></div>
     <div class="card"><div class="k">已用補助金額</div><div class="v">${fmt(used)}</div></div>
     <div class="card remain"><div class="k">剩餘喘息額度</div><div class="v">${fmt(remain)}</div></div>
     <div class="card"><div class="k">正常自付額（已用 × ${(rate*100).toFixed(0)}%）</div><div class="v">${fmt(selfpay)}</div></div>
@@ -727,7 +815,7 @@ function renderSummary(){
       const selfQty = selfInp ? (+selfInp.value || 0) : 0;
       if(qty<=0 && selfQty<=0) return;
       const code = tr.children[0].textContent;
-      const name = tr.children[1].textContent;
+      const name = tr.children[1].textContent + (tr.dataset.tag?`［${tr.dataset.tag}］`:'');
       const subsidy = parseFloat(tr.querySelector('[data-sub]').textContent.replace(/,/g,''))||0;
       const sp = parseFloat(tr.children[3].textContent.replace(/,/g,''))||0;
       const selfpay = sp*qty;
@@ -752,17 +840,23 @@ function labelizeAll(){
   // 手機版將表格轉為卡片式排版時，讓每個欄位顯示對應的欄位名稱
   document.querySelectorAll('.panel table').forEach(tbl=>{
     const heads = Array.from(tbl.querySelectorAll('thead th')).map(th=>th.textContent.trim());
-    tbl.querySelectorAll('tbody tr').forEach(tr=>{
+    tbl.querySelectorAll('tbody tr:not(.period-row)').forEach(tr=>{
       Array.from(tr.children).forEach((td,i)=>{
         if(heads[i]) td.setAttribute('data-label', heads[i]);
       });
     });
   });
 }
-function renderAll(){
+function renderAll(keepQty=false){
+  const saved = {};
+  const keyOf = i => i.dataset.key || i.id;
+  if(keepQty) document.querySelectorAll('#panel-care input.qty').forEach(i=>{ saved[keyOf(i)] = i.value; });
+  renderReassessResult();
   renderCareStaticTables();
-  renderCare();
   renderDResp();
+  if(keepQty) document.querySelectorAll('#panel-care input.qty').forEach(i=>{ if(keyOf(i) in saved) i.value = saved[keyOf(i)]; });
+  renderCare();
+  calcDResp();
   labelizeAll();
 }
 renderAll();
