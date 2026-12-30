@@ -165,14 +165,14 @@
   tr.disabled input{background:#f1efe6;}
 
   .bucket-summary{
-    display:flex;flex-wrap:wrap;gap:12px;margin-top:14px;
+    display:flex;flex-wrap:nowrap;gap:8px;margin-top:12px;overflow-x:auto;-webkit-overflow-scrolling:touch;
   }
   .bucket-summary .card{
-    flex:1;min-width:330px;background:#faf9f5;border:1px solid var(--line);
-    border-radius:20px;padding:20px 20px;
+    flex:1 0 auto;min-width:0;background:#faf9f5;border:1px solid var(--line);
+    border-radius:12px;padding:8px 14px;white-space:nowrap;
   }
-  .bucket-summary .card .k{font-size:15px;color:var(--muted);margin-bottom:6px;}
-  .bucket-summary .card .v{font-size:30px;font-weight:700;color:var(--teal-dark);font-variant-numeric:tabular-nums;}
+  .bucket-summary .card .k{font-size:13px;color:var(--muted);margin-bottom:0;}
+  .bucket-summary .card .v{font-size:18px;font-weight:700;color:var(--teal-dark);font-variant-numeric:tabular-nums;}
   .bucket-summary .card.over .v{color:var(--red);}
   .bucket-summary .card.over{background:var(--red-soft);border-color:#dcb6a8;}
   .bucket-summary .card.remain .v{color:var(--remain);}
@@ -204,12 +204,12 @@
   .grp-select input{margin:0;}
   .grp-select label.sel{border-color:var(--teal);background:var(--green-soft);}
 
-  .pool-cards{display:flex;flex-wrap:wrap;gap:12px;margin:14px 0 18px;}
-  .pool-cards .p{flex:1;min-width:300px;border:1px solid var(--line);border-radius:20px;padding:18px 20px;background:#faf9f5;}
-  .pool-cards .p .k{font-size:15px;color:var(--muted);}
-  .pool-cards .p .bar{height:10px;background:#e7e3d5;border-radius:999px;margin:10px 0 8px;overflow:hidden;}
+  .pool-cards{display:flex;flex-wrap:nowrap;gap:8px;margin:12px 0 14px;overflow-x:auto;-webkit-overflow-scrolling:touch;}
+  .pool-cards .p{flex:1 0 auto;min-width:0;white-space:nowrap;border:1px solid var(--line);border-radius:12px;padding:8px 14px;background:#faf9f5;}
+  .pool-cards .p .k{font-size:13px;color:var(--muted);}
+  .pool-cards .p .bar{height:6px;background:#e7e3d5;border-radius:999px;margin:5px 0;overflow:hidden;}
   .pool-cards .p .bar i{display:block;height:100%;background:var(--teal);border-radius:999px;}
-  .pool-cards .p .v{font-size:17.5px;font-variant-numeric:tabular-nums;}
+  .pool-cards .p .v{font-size:15px;font-variant-numeric:tabular-nums;}
   .pool-cards .p.over .bar i{background:var(--red);}
 
   .assist-controls{display:flex;flex-wrap:wrap;gap:14px 22px;align-items:flex-end;margin-bottom:10px;}
@@ -243,6 +243,22 @@
   .final-table tr.zr-care td{background:#eef3ea;}
   .final-table tr.zr-resp td{background:#fbeee4;}
   footer.bar .item .dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px;vertical-align:middle;}
+
+  /* 一鍵清除 */
+  .clear-bar{float:right;display:flex;gap:8px;margin:0 0 14px 14px;} /* 標題那排的最右邊 */
+  .clear-bar + *{clear:both;}
+  .clear-bar .undo{order:-1;}
+  .clear-bar button{
+    font-family:inherit;font-size:13.5px;cursor:pointer;min-height:34px;padding:5px 14px;
+    border-radius:999px;border:1px solid var(--line);background:#fff;color:var(--red);
+  }
+  .clear-bar button:hover{background:var(--red-soft);}
+  .clear-bar button.undo{color:var(--teal-dark);background:var(--gold-soft);}
+  @media (max-width:600px){
+    .clear-bar{float:none;margin:0 0 14px;}
+    .clear-bar .undo{order:0;}
+    .clear-bar button{flex:1;min-height:42px;padding:8px 10px;white-space:nowrap;}
+  }
 
   /* 重新評估：評估前／評估當日起 分段列 */
   tr.period-row td{background:var(--gold-soft);color:#7a5520;font-weight:700;font-size:13.5px;}
@@ -331,16 +347,8 @@
 
     input.qty{width:70px;padding:9px 6px;font-size:16px;min-height:38px;}
 
-    /* 結果字卡在手機上放大加寬：單欄、加大內距與數字字級，方便快速判讀 */
-    .bucket-summary{gap:10px;margin-top:14px;}
-    .bucket-summary .card{flex:1 1 100%;min-width:0;padding:20px 18px;border-radius:18px;}
-    .bucket-summary .card .k{font-size:15.5px;margin-bottom:8px;}
-    .bucket-summary .card .v{font-size:29px;}
-
-    .pool-cards{gap:10px;}
-    .pool-cards .p{flex:1 1 100%;min-width:0;padding:18px 16px;border-radius:18px;}
-    .pool-cards .p .k{font-size:15.5px;}
-    .pool-cards .p .v{font-size:17px;}
+    /* 結果小格在手機上維持一排，可左右滑動 */
+    .bucket-summary .card{padding:8px 12px;}
 
     .grp-select{flex-direction:column;gap:10px;}
     .grp-select label{width:100%;padding:14px 16px;font-size:15px;min-height:44px;}
@@ -458,6 +466,11 @@
   <!-- ============ 照顧服務 ============ -->
   <section class="panel active" id="panel-care">
     <h2>日照／家托／日喘 試算</h2>
+    <div class="clear-bar" id="clearBar">
+      <button type="button" onclick="clearQty('approved')">清除核定次數</button>
+      <button type="button" onclick="clearQty('self')">清除自費次數</button>
+      <button type="button" class="undo" id="undoClear" onclick="undoClear()" style="display:none;">↩ 復原</button>
+    </div>
 
     <div class="zone zone-care">
       <div class="zone-title"><span class="chip">A</span>日照／家托（照顧服務額度・每月）</div>
@@ -654,6 +667,7 @@ function prorateFactor(){
 function showTab(name){
   document.querySelectorAll('nav.tabs button').forEach(b=>b.classList.toggle('active', b.dataset.tab===name));
   document.querySelectorAll('.panel').forEach(p=>p.classList.toggle('active', p.id==='panel-'+name));
+  document.querySelector('#panel-'+name+' h2').after(document.getElementById('clearBar')); // 清除按鈕跟著目前分頁的標題
 }
 
 function showCareSub(name){
@@ -751,12 +765,12 @@ function renderCare(){
 
   const box = document.getElementById('care-summary');
   box.innerHTML = `
-    <div class="card"><div class="k">本額度上限（${levelChanged()?`以第${quotaLevel()}級計，`:''}已依身分/外看/分算調整）</div><div class="v">${fmt(quota)}</div></div>
-    <div class="card"><div class="k">已用補助金額</div><div class="v">${fmt(totalSubsidy)}</div></div>
-    <div class="card remain"><div class="k">剩餘補助額度</div><div class="v">${fmt(remain)}</div></div>
-    <div class="card"><div class="k">正常自付額（自付額 × 核定次數）</div><div class="v">${fmt(totalSelfpay)}</div></div>
-    <div class="card"><div class="k">自費金額（給付價格 × 自費次數）</div><div class="v">${fmt(totalSelfFund)}</div></div>
-    <div class="card owed"><div class="k">A 日照／家托應自付合計（正常自付額＋自費）</div><div class="v">${fmt(totalOwed)}</div></div>
+    <div class="card"><div class="k">額度上限${levelChanged()?`（第${quotaLevel()}級）`:''}</div><div class="v">${fmt(quota)}</div></div>
+    <div class="card"><div class="k">已用補助</div><div class="v">${fmt(totalSubsidy)}</div></div>
+    <div class="card remain"><div class="k">剩餘額度</div><div class="v">${fmt(remain)}</div></div>
+    <div class="card"><div class="k">補助自付額</div><div class="v">${fmt(totalSelfpay)}</div></div>
+    <div class="card"><div class="k">自費</div><div class="v">${fmt(totalSelfFund)}</div></div>
+    <div class="card owed"><div class="k">應自付合計</div><div class="v">${fmt(totalOwed)}</div></div>
   `;
 
   state._care = {quota, totalSubsidy, totalSelfpay, totalSelfFund, over, totalOwed, remain};
@@ -797,12 +811,12 @@ function calcDResp(){
   document.getElementById('drespSub').textContent = fmt(used);
   document.getElementById('drespSelfFund').textContent = fmt(selfFund);
   document.getElementById('dresp-summary').innerHTML = `
-    <div class="card"><div class="k">喘息年度額度上限</div><div class="v">${fmt(quota)}</div></div>
-    <div class="card"><div class="k">已用補助金額</div><div class="v">${fmt(used)}</div></div>
-    <div class="card remain"><div class="k">剩餘喘息額度</div><div class="v">${fmt(remain)}</div></div>
-    <div class="card"><div class="k">正常自付額（已用 × ${(rate*100).toFixed(0)}%）</div><div class="v">${fmt(selfpay)}</div></div>
-    <div class="card"><div class="k">自費金額（單位價格 × 自費單位數）</div><div class="v">${fmt(selfFund)}</div></div>
-    <div class="card owed"><div class="k">B 日喘應自付合計（正常自付額＋自費）</div><div class="v">${fmt(owed)}</div></div>`;
+    <div class="card"><div class="k">年度額度上限</div><div class="v">${fmt(quota)}</div></div>
+    <div class="card"><div class="k">已用補助</div><div class="v">${fmt(used)}</div></div>
+    <div class="card remain"><div class="k">剩餘額度</div><div class="v">${fmt(remain)}</div></div>
+    <div class="card"><div class="k">補助自付額（${(rate*100).toFixed(0)}%）</div><div class="v">${fmt(selfpay)}</div></div>
+    <div class="card"><div class="k">自費</div><div class="v">${fmt(selfFund)}</div></div>
+    <div class="card owed"><div class="k">應自付合計</div><div class="v">${fmt(owed)}</div></div>`;
   state._dresp = {quota, used, selfpay, selfFund, over, owed, qty, selfQty, remain};
   document.getElementById('footDResp').textContent = fmt(owed);
   document.getElementById('footDRespRemain').textContent = fmt(remain);
@@ -851,6 +865,28 @@ function renderSummary(){
   document.getElementById('footTotal').textContent = fmt(grand);
 }
 
+/* ============================ 一鍵清除（所有分頁） ============================ */
+let lastCleared = null;
+const qtyKey = i => i.dataset.key || i.id;
+function recalcAll(){ renderCare(); calcDResp(); }
+function clearQty(kind){
+  const sel = kind==='self' ? 'input.qty.self' : 'input.qty:not(.self)';
+  const old = {};
+  document.querySelectorAll(sel).forEach(i=>{ if(+i.value){ old[qtyKey(i)] = i.value; } i.value = 0; });
+  if(Object.keys(old).length) setUndo(old);
+  recalcAll();
+}
+function setUndo(v){
+  lastCleared = v;
+  document.getElementById('undoClear').style.display = v ? '' : 'none';
+}
+function undoClear(){
+  if(!lastCleared) return;
+  document.querySelectorAll('input.qty').forEach(i=>{ if(!i.disabled && qtyKey(i) in lastCleared) i.value = lastCleared[qtyKey(i)]; });
+  setUndo(null);
+  recalcAll();
+}
+
 /* ============================ 初始化 ============================ */
 function labelizeAll(){
   // 手機版將表格轉為卡片式排版時，讓每個欄位顯示對應的欄位名稱
@@ -864,6 +900,7 @@ function labelizeAll(){
   });
 }
 function renderAll(keepQty=false){
+  if(!keepQty) setUndo(null); // 更換基本資料會重置次數，不再提供復原
   const saved = {};
   const keyOf = i => i.dataset.key || i.id;
   if(keepQty) document.querySelectorAll('#panel-care input.qty').forEach(i=>{ saved[keyOf(i)] = i.value; });
